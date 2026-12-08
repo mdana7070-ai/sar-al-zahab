@@ -31,20 +31,22 @@ button{font:inherit;font-size:15px;padding:9px 16px;border-radius:10px;border:1p
 button:active{transform:scale(.98)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:20px}
-.chip .a{color:var(--ind)}.chip .b{color:var(--red);font-weight:600}.chip i{font-style:normal;color:var(--muted);font-size:14px}
+.chip .a{color:var(--ind)}.chip .b{color:var(--red);font-weight:600}.rev .chip .a{color:var(--red)}.rev .chip .b{color:var(--ind)}.chip i{font-style:normal;color:var(--muted);font-size:14px}
 .sp{width:14px}
 table{width:100%;border-collapse:collapse;table-layout:fixed;border:2px solid #000;direction:ltr;margin-top:6px}
 td{border:1px solid #000;height:40px;text-align:center;font-size:19px;font-weight:600;padding:0}
 td:nth-child(odd){background:var(--blue);color:#d8201b}
 td:nth-child(even){background:var(--yellow);color:#3a3db0}
 td.on{outline:3px solid #000;outline-offset:-3px;filter:brightness(1.12)}
+.row button.on{background:var(--gold-bg);border-color:var(--gold);color:var(--gold);font-weight:600}
 .note{font-size:13px;color:var(--muted);margin-top:10px}
 </style>
 </head>
 <body>
 <div class="w">
 <h1>سر الذهبی</h1>
-<p class="s">هر حرف را در ستون‌های زرد (ابتث) پیدا می‌کند و حرف روبه‌رو در ستون آبی (ابجد) را برمی‌گرداند.</p>
+<p class="s" id="sub">هر حرف را در ستون‌های زرد (ابتث) پیدا می‌کند و حرف روبه‌رو در ستون آبی (ابجد) را برمی‌گرداند.</p>
+<div class="row" style="margin:0 0 12px"><button id="m0" class="on">عادی (ابتث ← ابجد)</button><button id="m1">معکوس (ابجد ← ابتث)</button></div>
 <textarea id="in" placeholder="کلمه یا جمله را بنویسید، مثلا شافی" autocomplete="off"></textarea>
 <div class="card">
 <div class="lab">نتیجه</div>
@@ -67,46 +69,38 @@ var ABJ="ابجدهوزحطيكلمنسعفصقرشتثخذضظغ";
 var ROWS=[["د","ث","ج","ت","ب","ب","ا","ا"],["ح","د","ز","خ","و","ح","ه","ج"],["ل","س","ك","ز","ي","ر","ط","ذ"],["ع","ط","س","ض","ن","ص","م","ش"],["ر","ف","ق","غ","ص","ع","ف","ظ"],["خ","م","ث","ل","ت","ك","ش","ق"],["غ","ي","ظ","و","ض","ه","ذ","ن"]];
 var NORM={"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ی":"ي","ى":"ي","ئ":"ي","ک":"ك","ؤ":"و","ة":"ه","ۀ":"ه","ە":"ه","پ":"ب","چ":"ج","ژ":"ز","گ":"ك"};
 function disp(c){return c==="ي"?"ی":c==="ك"?"ک":c}
+var REV=false;
 function conv(t){
 var res=[];
 t=t.replace(/[\u064B-\u0652\u0670\u0640]/g,"");
 for(var i=0;i<t.length;i++){
-var c=t[i],n=NORM[c]||c,k=ABT.indexOf(n);
-if(k>=0)res.push({src:n,dst:ABJ[k],ok:true});else res.push({src:c,dst:c,ok:false});
+var c=t[i],n=NORM[c]||c,k=(REV?ABJ:ABT).indexOf(n);
+if(k>=0)res.push({src:n,dst:(REV?ABT:ABJ)[k],k:k,ok:true});else res.push({src:c,dst:c,ok:false});
 }
 return res;
 }
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
-function buildTable(used){
+function buildTable(usedK){
 var tb=document.getElementById("tb");tb.textContent="";
 for(var r=0;r<7;r++){
 var tr=el("tr");
 for(var c=0;c<8;c++){
 var td=el("td","",disp(ROWS[r][c]));
-if(c%2===1&&used[ROWS[r][c]])td.className="on";
-if(c%2===0&&used["b"+r+c])td.className="";
+var k=ABT.indexOf(ROWS[r][c%2===1?c:c+1]);
+if(usedK[k])td.className="on";
 tr.appendChild(td);
 }
 tb.appendChild(tr);
 }
 }
-function markBlue(used,list){
-var tb=document.getElementById("tb");
-for(var r=0;r<7;r++){
-for(var c=0;c<8;c+=2){
-var yl=ROWS[r][c+1],bl=ROWS[r][c];
-var k=ABT.indexOf(yl);
-if(k>=0&&used[yl]&&ABJ[k]===bl){tb.rows[r].cells[c].className="on";}
-}
-}
-}
 function run(){
 var t=document.getElementById("in").value;
-var list=conv(t),out="",used={};
+var list=conv(t),out="",usedK={};
 var chips=document.getElementById("chips");chips.textContent="";
+chips.className="chips"+(REV?" rev":"");
 list.forEach(function(x){
 out+=(x.src===" "||x.src==="\n")?"   ":(out===""||/ $/.test(out)?"":" ")+disp(x.dst);
-if(x.ok)used[x.src]=1;
+if(x.ok)usedK[x.k]=1;
 if(x.src===" "||x.src==="\n"){chips.appendChild(el("div","sp"));return}
 var ch=el("div","chip");
 ch.appendChild(el("span","a",disp(x.src)));
@@ -115,8 +109,18 @@ ch.appendChild(el("span","b",disp(x.dst)));
 chips.appendChild(ch);
 });
 document.getElementById("out").textContent=out;
-buildTable(used);markBlue(used,list);
+buildTable(usedK);
 }
+function setMode(r){
+REV=r;
+document.getElementById("m0").className=r?"":"on";
+document.getElementById("m1").className=r?"on":"";
+document.getElementById("sub").textContent=r?"هر حرف را در ستون‌های آبی (ابجد) پیدا می‌کند و حرف روبه‌رو در ستون زرد (ابتث) را برمی‌گرداند.":"هر حرف را در ستون‌های زرد (ابتث) پیدا می‌کند و حرف روبه‌رو در ستون آبی (ابجد) را برمی‌گرداند.";
+document.getElementById("in").placeholder=r?"حروف سر الذهبی را بنویسید، مثلا م ا ر غ":"کلمه یا جمله را بنویسید، مثلا شافی";
+run();
+}
+document.getElementById("m0").addEventListener("click",function(){setMode(false)});
+document.getElementById("m1").addEventListener("click",function(){setMode(true)});
 document.getElementById("in").addEventListener("input",run);
 document.getElementById("clr").addEventListener("click",function(){var i=document.getElementById("in");i.value="";run();i.focus()});
 document.getElementById("copy").addEventListener("click",function(){
